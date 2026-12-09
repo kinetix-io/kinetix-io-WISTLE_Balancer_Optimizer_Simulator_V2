@@ -305,7 +305,34 @@
         .pm-in { width: 100%; box-sizing: border-box; text-align: center; }
         .pm-in.err { border-color: var(--danger) !important; background: #fceceb; }
         .pm-exp { font-size: 9.5px; font-weight: 800; border: 1px solid #d1d9e6; background: #fff; border-radius: 5px; padding: 3px 8px; cursor: pointer; color: var(--slate); }
-    </style>
+        .yield-bar { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:4px 0 14px; padding:8px 14px; border-radius:10px; background:#f3f1f2; border:1px solid #e2dcdf; font-size:10px; font-weight:800; color:var(--lg-dark, #333); }
+    .yield-bar .yb-title { color:var(--lg-red, #A50034); text-transform:uppercase; letter-spacing:.5px; }
+    .yield-bar label { display:flex; align-items:center; gap:6px; }
+    .yield-bar input { width:86px; padding:4px 6px; border:1px solid #d1d9e6; border-radius:4px; font-family:'JetBrains Mono', monospace; font-size:11px; }
+    .yield-bar .yb-note { font-weight:600; color:#7a818e; }
+    .model-panel:empty { display:none; }
+    .model-panel { background:white; border-radius:12px; padding:10px 14px; margin:0 0 12px; box-shadow:0 4px 10px rgba(0,0,0,0.05); font-size:10px; }
+    .model-panel .mp-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .model-panel .mp-title { font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--lg-red, #A50034); }
+    .model-panel .mp-tabs { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+    .model-panel .mp-tab { border:1px solid #d1d9e6; background:#f6f7fa; border-radius:8px; padding:4px 10px; font-size:10px; font-weight:800; cursor:pointer; color:var(--lg-dark, #333); text-align:left; line-height:1.2; }
+    .model-panel .mp-tab small { display:block; font-size:8px; font-weight:600; color:#7a818e; }
+    .model-panel .mp-tab.active { background:var(--lg-red, #A50034); border-color:var(--lg-red, #A50034); color:white; }
+    .model-panel .mp-tab.active small { color:#f3c7d6; }
+    .model-panel .mp-tab-cons { border-style:dashed; }
+    .model-panel .mp-table tr.cons td { background:#f4f1ea; font-style:italic; }
+    .model-panel .mp-all { display:flex; align-items:center; gap:5px; font-weight:700; color:var(--slate); cursor:pointer; }
+    .model-panel .mp-caption { margin:6px 0; color:#7a818e; font-weight:600; }
+    .model-panel .mp-table { width:100%; font-size:10px; }
+    .model-panel .mp-table td, .model-panel .mp-table th { text-align:center; padding:4px 6px; }
+    .model-panel .mp-table tbody tr { cursor:pointer; }
+    .model-panel .mp-table tr.active td { background:#fbeef3; }
+    .model-panel .mp-table tr.mix td { border-top:2px solid #e2dcdf; background:#f3f1f2; font-weight:700; }
+    .model-panel .mp-base { display:block; font-size:8px; color:#9aa2b1; font-weight:600; }
+    .model-panel .mp-note { color:#7a818e; font-weight:700; }
+    .dash-model-sel { width:100%; margin-top:6px; padding:5px; border:1px solid #d1d9e6; border-radius:6px; font-size:11px; font-weight:700; }
+    .shuf-bad { border-color:#e74c3c !important; background:#fdecea !important; }
+</style>
 </head>
 <body>
 
@@ -447,6 +474,7 @@
         <div id="dashArea" style="display:none;">
             <div class="stats-grid" id="statsGridTop"></div>
             <div class="stats-grid" id="statsGridBottom"></div>
+            <div class="yield-bar" data-yield-bar></div>
             
             <div>
                 <h4 style="font-size:13px; color:var(--lg-red); font-weight:800; text-transform:uppercase;">MODEL PERFORMANCE LEDGER</h4>
@@ -496,6 +524,8 @@
         <div class="kpi-tracker-row" id="kpiTrackerRow">
             <!-- populated by renderKPITracker() -->
         </div>
+        <div class="model-panel" id="modelPanel"></div>
+        <div class="yield-bar" data-yield-bar></div>
 
         <div class="sim-workspace">
             <div class="main-stage" id="mainStage">
@@ -511,9 +541,9 @@
                             </div>
                             <div style="display:flex; gap:5px; padding:8px 8px 0 8px;">
                                 <button class="btn-smooth btn-primary" style="padding:6px 8px; font-size:8px; font-weight:700; flex:1;" onclick="submitShufflingConstraints()">Submit Overrides</button>
-                                <button class="btn-smooth" style="padding:6px 8px; font-size:8px; background:var(--slate); color:white;" onclick="downloadShuffleTemplate()">↓ CSV</button>
-                                <button class="btn-smooth" style="padding:6px 8px; font-size:8px; background:var(--slate); color:white;" onclick="document.getElementById('fileShuffle').click()">↑ CSV</button>
-                                <input type="file" id="fileShuffle" accept=".csv" style="display:none" onchange="uploadShuffleTemplate(this)">
+                                <button class="btn-smooth" style="padding:6px 8px; font-size:8px; background:var(--slate); color:white;" onclick="downloadShuffleTemplate()" title="Download the constraints as an Excel file">↓ Excel</button>
+                                <button class="btn-smooth" style="padding:6px 8px; font-size:8px; background:var(--slate); color:white;" onclick="document.getElementById('fileShuffle').click()" title="Upload an Excel (.xlsx) or CSV constraint file">↑ Upload</button>
+                                <input type="file" id="fileShuffle" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadShuffleTemplate(this)">
                             </div>
                             <div class="shuffle-panel-body">
                                 <table>
@@ -621,7 +651,7 @@
                         <div style="flex:1; position:relative; min-height:300px;"><canvas id="plnChart"></canvas></div>
                     </div>
                     <div class="pln-panel" style="flex:1; display:flex; flex-direction:column;">
-                        <div class="pln-panel-head"><span>⑤ Station Sizing</span><span class="pln-hint">MP needed rounded up to 0.5</span></div>
+                        <div class="pln-panel-head"><span>⑤ Station Sizing</span><span class="pln-hint">MP needed in whole operators (min 1)</span></div>
                         <div class="pln-table-wrap" style="flex:1; max-height:340px;">
                             <table class="pln-table">
                                 <thead><tr><th style="text-align:left;">Station</th><th>WC (min)</th><th>MP</th><th>Takt (min)</th><th>vs Target</th><th>MP Needed</th></tr></thead>
@@ -783,7 +813,7 @@
             <table style="font-size: 9px;">
                 <thead>
                     <tr>
-                        <th rowspan="2">Iter #</th><th rowspan="2">Action Type</th><th rowspan="2">Micro-Task Shuffled</th>
+                        <th rowspan="2">Iter #</th><th rowspan="2">Action Type</th><th rowspan="2" title="Model whose manpower was changed; task moves apply to all selected models. Takt and LBE columns are for the model in view.">Model</th><th rowspan="2">Micro-Task Shuffled</th>
                         <th colspan="3" style="text-align:center; background:rgba(0,0,0,0.02); border-left:1px solid #ccc;">Source Station Metrics</th>
                         <th colspan="3" style="text-align:center; background:rgba(0,0,0,0.02); border-left:1px solid #ccc;">Target Station Metrics</th>
                         <th colspan="3" style="text-align:center; background:rgba(0,0,0,0.04); border-left:1px solid #ccc;">Global Line Impact</th>
@@ -819,7 +849,7 @@
             <ul>
                 <li><strong>Stage / Station:</strong> A single position on the assembly line (e.g. "S12: Barrier Assembly"), identified by its Stage ID. A stage can host one or more Micro-Tasks and is staffed by a Manpower (MP) allocation.</li>
                 <li><strong>Micro-Task:</strong> An individual work element performed within a stage (e.g. "Pick & Fix Rail, Guide F"), each carrying its own Work Content (time in minutes) for a given model.</li>
-                <li><strong>Manpower (MP):</strong> The number of operators allocated to a stage. Fractional values (e.g. 0.5, 1.5) represent shared/part-time staffing across stages.</li>
+                <li><strong>Manpower (MP):</strong> The number of operators allocated to a stage. It is shown exactly as uploaded for each model (whole operators in LG's data); WISTLE never averages or rounds it. When several models are selected, each model keeps its own manpower and a model tab chooses which one the stage table shows. The −/+ buttons change a stage by exactly 1, and a typed value is kept as typed. The Predictive Planner's suggested MP Needed is always a whole number (minimum 1).</li>
                 <li><strong>Work Content (WC):</strong> The standard time (in minutes) required to complete a task or the sum of tasks at a stage, for a given model.</li>
                 <li><strong>Actual Takt Time:</strong> The real cycle time a stage runs at, given its current Work Content and Manpower — see the formula in Section 8. This is the number WISTLE calculates continuously as you edit the line.</li>
                 <li><strong>GERP Standard Takt Time:</strong> The target/benchmark cycle time for a model, sourced from the GERP Master Standard Time data and used as the STD Takt Benchmark on the Optimizer page.</li>
@@ -873,14 +903,17 @@
         <div class="doc-card">
             <h3>5. Optimizer Page Guide</h3>
             <h4>5.1 Setting up the simulation</h4>
-            <p>Choose the <strong>Tool Group</strong>(s) and <strong>Model</strong>(s) to include, set the <strong>STD Takt Benchmark</strong> (defaults to the GERP standard for the selected models, but can be overridden), then click <strong>Refresh Mapping</strong> to build the station-by-station simulation table and chart from the selected models' averaged Work Content and Manpower.</p>
+            <p>Choose the <strong>Tool Group</strong>(s) and <strong>Model</strong>(s) to include, set the <strong>STD Takt Benchmark</strong> (defaults to the GERP standard for the selected models, but can be overridden), then click <strong>Refresh Mapping</strong> to build the station-by-station simulation table and chart from the selected models' exact Work Content and Manpower.</p>
+            <p><strong>Several models (Release 2.3):</strong> each model keeps its own work content and manpower, exactly as uploaded. The <strong>model tabs</strong> above the stage table choose which model the table, chart and KPI tracker show. The table under the tabs lists every model's Line Balancing, UPH, UPPH, Yield, head count and bottleneck, plus a <strong>Mix</strong> row. Tick <em>−/+ and typed MP apply to all models</em> to change a stage's manpower in every selected model at once; otherwise only the model in view changes. Task moves always apply to all selected models. Auto-Optimize balances the model in view.</p>
+            <p><strong>Consolidated tab (Release 2.4):</strong> the first tab averages all selected models into one line, exactly as Release 2.1 did, so a stage can show a fraction such as 0.33 and the KPIs match Release 2.1. It is a view over the exact per-model data: − / + there add or remove 1 operator on that stage in every model, typed values are entered on a model tab, and task moves and Auto-Optimize apply to all models. The Dashboard's Line view offers the same Consolidated option.</p>
+            <p><strong>Mix KPIs</strong> combine the models' results, never their manpower: per unit of the mix, time = Σ w ÷ UPH and man-hours = Σ w × MP ÷ UPH, so mix UPH = 1 ÷ Σ(w ÷ UPH) and mix LBE = Σ w × work content ÷ Σ w × MP × bottleneck takt. Weights w come from the GMES plan quantity when a plan is loaded, otherwise all models count equally.</p>
             <h4>5.2 Draft edits vs. Executed results — read this before editing</h4>
             <p>The Optimizer separates what you are <em>changing</em> from what has been <em>calculated</em>. Any manual change — adjusting a stage's manpower, moving a micro-task to another stage, or filtering which stages are shown — is applied to your working <strong>draft</strong> immediately, so you can keep editing freely. However, the calculated Actual Takt values, the breach/no-breach coloring, the stacked-bar chart and the "Current" column of the KPI tracker deliberately do <strong>not</strong> move yet. Any stage whose draft no longer matches the last executed result shows an amber <strong>⏳ PENDING</strong> badge in place of its Takt number.</p>
             <p>When you are satisfied with your changes, click <strong>▶ EXECUTE & SAVE</strong> (enabled only when there is something pending) to recalculate the Takt values, refresh the chart and KPI tracker, and commit the change to the Audit Trail in one action. This two-step "stage, then execute" model exists so that a batch of related edits — e.g. shuffling three tasks and adjusting two manpower values to relieve one bottleneck — is evaluated as a single coherent change, rather than showing you a flickering, partially-updated line balance after every individual click.</p>
             <p><strong>Auto-Optimize</strong> is the one exception: because it is already a single, self-contained automated action, it executes and commits its own result as soon as it finishes running, without needing a separate click on Execute & Save.</p>
             <h4>5.3 Manual editing tools</h4>
             <ul>
-                <li><strong>Manpower (MANUAL FEED):</strong> use the +/- steppers or type directly into the manpower field for any stage (0.5-person increments).</li>
+                <li><strong>Manpower (MANUAL FEED):</strong> use the +/- steppers or type directly into the manpower field for any stage. The −/+ buttons change it by exactly 1 operator (0.33 → 1.33 → 2.33), never below 0.</li>
                 <li><strong>Micro-task routing:</strong> use the "Move" dropdown next to any micro-task to relocate it to a different stage.</li>
                 <li><strong>Task lock 🔒:</strong> tick a micro-task's lock checkbox to exclude it from being moved by Auto-Optimize (manual moves via the dropdown are unaffected).</li>
                 <li><strong>Stage filter (▼ icon in the STATION column header):</strong> an Excel-style filter — search, then tick/untick individual stages, or use Select All / Clear All — to focus the table and chart on a subset of stages.</li>
@@ -889,9 +922,16 @@
             <h4>5.4 Undo / Redo</h4>
             <p>Every manual edit — including manpower changes, task moves, stage filter changes, and a full Auto-Optimize batch — is snapshotted before it is applied. <strong>↶ UNDO</strong> and <strong>↷ REDO</strong> step backward/forward through this history (up to 40 steps), reverting both the draft table and, where applicable, the executed calculated results together.</p>
             <h4>5.5 Auto-Optimize</h4>
-            <p>Clicking <strong>Auto-Optimize</strong> runs an iterative heuristic (up to 10 passes) that repeatedly finds the currently-breaching stage with the highest Takt, and attempts to move its lightest unlocked micro-task to a neighboring stage (or a stage within a custom range you define — see 5.6) if doing so would lower the bottleneck. It stops early once no further improving move can be found, or after 10 passes, and then executes/commits the result automatically.</p>
+            <p>Clicking <strong>Auto-Optimize</strong> runs an iterative heuristic (up to 10 passes) that repeatedly finds the currently-breaching stage with the highest Takt, and attempts to move its lightest unlocked micro-task to another stage if doing so would lower the bottleneck. Without a constraint a task may go to a neighbouring stage; with a constraint (see 5.6) it may go to any stage that constraint allows, and the nearest suitable stage is chosen first. It stops early once no further improving move can be found, or after 10 passes, and then executes/commits the result automatically. If any constraint cannot be read, Auto-Optimize lists it and asks before running.</p>
             <h4>5.6 Stage Shuffling Constraints</h4>
-            <p>The panel next to the Stage table lets you constrain where Auto-Optimize (and, informationally, your own manual moves) may relocate each micro-task, by typing a Stage ID range (e.g. <code>5-20</code>) against it. Use <strong>Submit Overrides</strong> to apply typed constraints, or use <strong>↓ CSV</strong> / <strong>↑ CSV</strong> to export the full constraint template, edit it in a spreadsheet, and re-import it in bulk.</p>
+            <p>The panel next to the Stage table sets, per micro-task, where Auto-Optimize may relocate it. Each constraint belongs to its task and moves with it, so it still applies after earlier moves.</p>
+            <ul>
+                <li><code>5-20</code> (also <code>5 to 20</code>): any stage from Stage 5 to Stage 20.</li>
+                <li><code>12</code>: only Stage 12.</li>
+                <li><code>FREE</code> (or <code>ANY</code>): any stage on the line.</li>
+                <li>Blank: no constraint; the neighbouring stages only.</li>
+            </ul>
+            <p>Values that cannot be read are marked red. <strong>Submit Overrides</strong> saves the constraints to the database. <strong>↓ Excel</strong> downloads all constraints as an Excel file whose range column is stored as text, so Excel no longer turns <code>1-55</code> into the date "Jan-55". <strong>↑ Upload</strong> accepts that file or a CSV; values that Excel had already turned into dates (e.g. "Jan-55", "May-20", "20-May") are repaired and reported.</p>
         </div>
 
         <div class="doc-card">
@@ -920,7 +960,7 @@
 
             <h4>8.4 Line Balancing Efficiency (%)</h4>
             <div class="formula-box">Line Balancing % = [ Σ(Stage Work Content) ÷ ( Σ(Stage Manpower) × Bottleneck ) ] × 100</div>
-            <p>The same definition is used everywhere in WISTLE, always at stage level: on the Dashboard (all models averaged), in the Optimizer KPI tracker and the Optimization Audit (stations kept by the stage filter and Hide Idle), and in the Predictive Planner (plan-weighted stations).</p>
+            <p>The same definition is used everywhere in WISTLE, always at stage level: on the Dashboard (one model, or the mix of all models, chosen in Line view), in the Optimizer KPI tracker and the Optimization Audit (stations kept by the stage filter and Hide Idle), and in the Predictive Planner (plan-weighted stations).</p>
             <p>Intuitively: this is the ratio of total useful work being done to the total work <em>capacity</em> the line is paying for at the bottleneck's pace. A perfectly balanced line (every stage exactly at the bottleneck takt) scores 100%; any stage running faster than the bottleneck represents "wasted" capacity that pulls the score down.</p>
 
             <h4>8.5 UPH (Units Per Hour) and UPPH (Units Per Person-Hour)</h4>
@@ -932,7 +972,10 @@ UPPH = UPH ÷ Σ(Stage Manpower)</div>
             <div class="formula-box">Yield Man-Hours  = Plan Qty × Weighted GERP ST (min) ÷ 60
 Yield Rate (%)   = Yield Man-Hours ÷ Attendance Man-Hours × 100
 Attendance MH    = (Direct MP + Indirect MP) × Working Hours × Days</div>
-            <p>Yield Rate needs a production plan (Plan Qty), so it is calculated only on the Predictive Planner. The Dashboard and Optimizer show it as N/A rather than an estimate.</p>
+            <p>On the <strong>Predictive Planner</strong> the output is the plan quantity. On the <strong>Dashboard and Optimizer</strong> there is no plan, so two bases are offered through the <em>Yield Rate inputs</em> bar:</p>
+            <div class="formula-box">Capacity basis (default) = UPH × GERP ST ÷ 60 ÷ (Direct MP + Indirect MP) × 100
+Actual basis            = Actual Output × GERP ST ÷ 60 ÷ ((Direct MP + Indirect MP) × Working Hours) × 100</div>
+            <p>GERP ST is the MASTER ST of the model in view; the mix Yield is the mix's earned standard hours ÷ attendance hours (each model weighted by the mix). The capacity basis measures one hour at the bottleneck output; enter the actual output and working hours to get the yield actually achieved. Yield above 100% means the GERP standard time is higher than the measured work content.</p>
 
             <h4>8.7 Worked Example</h4>
             <p>Consider a simplified 3-station line with a STD Takt Benchmark of 1.80 minutes:</p>
@@ -1030,7 +1073,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             <table>
                 <thead><tr><th>KPI</th><th>Type</th><th>Definition</th><th>Shown on</th></tr></thead>
                 <tbody>
-                    <tr><td>Yield Rate</td><td>Global (LG index)</td><td>Plan Qty × weighted GERP ST ÷ 60 ÷ attendance man-hours</td><td>Predictive Planner</td></tr>
+                    <tr><td>Yield Rate</td><td>Global (LG index)</td><td>Output × GERP ST ÷ 60 ÷ attendance man-hours. Output = Plan Qty (Planner), line capacity or actual output (Dashboard, Optimizer)</td><td>Predictive Planner, Dashboard, Optimizer</td></tr>
                     <tr><td>UPH (plan basis)</td><td>Global (LG index)</td><td>Plan Qty ÷ working hours</td><td>Predictive Planner</td></tr>
                     <tr><td>UPPH (plan basis)</td><td>Global (LG index)</td><td>Plan Qty ÷ attendance man-hours</td><td>Predictive Planner</td></tr>
                     <tr><td>Line Balancing %</td><td>Line metric</td><td>Σ stage WC ÷ (Σ stage MP × bottleneck stage takt)</td><td>Dashboard, Optimizer, Optimization Audit, Planner (Operational LBE)</td></tr>
@@ -1040,7 +1083,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
                     <tr><td>ST Efficiency %</td><td>Line metric (per model)</td><td>GERP ST ÷ MP ÷ actual takt</td><td>Dashboard Model Ledger</td></tr>
                 </tbody>
             </table>
-            <p>Figures differ between pages only because of their scope: the Dashboard averages all models equally, the Optimizer uses the models and stages you select, and the Planner and Line Design weight models by the plan mix.</p>
+            <p>Figures differ between pages only because of their scope: the Dashboard shows one model or the mix of all models (Line view), the Optimizer uses the models and stages you select, and the Planner and Line Design weight models by the plan mix.</p>
         </div>
     </div>
 
@@ -1125,6 +1168,254 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
 <script>
     let gRows = [], gMasterRows = [], gMaster = {}, toolMap = {}, modelColMap = {}, mKeys = [];
     let simData = [], sChart = null, movementHistory = [], userBU = "";
+
+    // Manpower from the uploaded data is used exactly as averaged (no rounding). The MP +/- buttons step by exactly 1.
+    // wholeMP() is used only for the Predictive Planner's suggested "MP Needed" (whole operators, min 1).
+    function wholeMP(x) { x = parseFloat(x) || 0; return x > 1e-9 ? Math.max(1, Math.ceil(x - 1e-9)) : 0; }
+    function fmtMP(x) { x = parseFloat(x) || 0; return Number.isInteger(x) ? String(x) : String(+x.toFixed(2)); }
+    let simSelModels = [];
+
+    // ---- MODEL-WISE MANPOWER (Release 2.3) ----
+    // Manpower and work content are never averaged or rounded. Every stage keeps the exact value of each selected model
+    // (s.mpBy[model], task.wcBy[model]); s.mp / task.wc always hold the values of the model in view (simActiveModel),
+    // so all existing calculations work on that model's real line. Task moves carry every model's time with the task.
+    const LEGACY_MODEL = "__saved_view__";
+    // Release 2.4: "Consolidated" = all selected models averaged into one line, exactly as Release 2.1 showed it.
+    // It is a VIEW computed from the exact per-model values; the per-model values stay the source of truth.
+    const CONS_MODEL = "__consolidated__";
+    function realModels() { return simSelModels.filter(m => m && m !== CONS_MODEL); }
+    function consVal(map) { const ms = realModels(); if (!ms.length || !map) return 0; return ms.reduce((a, m) => a + +(map[m] || 0), 0) / ms.length; }
+    function viewVal(map, m) { return m === CONS_MODEL ? consVal(map) : +((map || {})[m] || 0); }
+    let simActiveModel = "", simBaseKPIs = {}, mpApplyAll = false, simTaktDefaults = {};
+    function modelLabel(m) {
+        if (m === LEGACY_MODEL) return "Saved view (averaged)";
+        if (m === CONS_MODEL) return `Consolidated · ${realModels().length} models averaged`;
+        const tool = Object.keys(toolMap || {}).find(t => (toolMap[t] || []).includes(m));
+        return tool ? `${tool} · ${m}` : m;
+    }
+    function modelShort(m) {
+        if (m === LEGACY_MODEL) return "Saved view";
+        if (m === CONS_MODEL) return "Consolidated";
+        const tool = Object.keys(toolMap || {}).find(t => (toolMap[t] || []).includes(m));
+        return tool || m;
+    }
+    function ensureModelMaps(data, model) {      // older sessions / runs hold one averaged value: keep it as a single "saved view"
+        (data || []).forEach(st => {
+            if (!st.mpBy) st.mpBy = { [model]: st.mp };
+            st.micros.forEach(t => { if (!t.wcBy) t.wcBy = { [model]: t.wc }; });
+        });
+    }
+    function syncModelView() {                     // put the active model's exact values into s.mp / task.wc
+        const m = simActiveModel;
+        [simData, execData].forEach(arr => (arr || []).forEach(st => {
+            if (st.mpBy) st.mp = viewVal(st.mpBy, m);
+            st.micros.forEach(t => { if (t.wcBy) t.wc = viewVal(t.wcBy, m); });
+        }));
+        if (simBaseKPIs[m]) simBaseKPI = simBaseKPIs[m];
+    }
+    function modelTotals(data, m) {
+        let mp = 0; (data || []).forEach(st => mp += viewVal(st.mpBy, m)); return mp;
+    }
+    function defaultTaktFor(m) {
+        const ms = m === CONS_MODEL ? realModels() : [m];
+        const st = ms.reduce((a, x) => a + (gMaster[String(x).toUpperCase()] || 0), 0) / (ms.length || 1), mp = modelTotals(simData, m);
+        return (st > 0 && mp > 0) ? (st / mp).toFixed(4) : "";
+    }
+    // KPIs of ONE model on the executed snapshot, same station basis as the Audit LBE (stage filter + Hide Idle)
+    function kpiForModel(m, data, sel) {
+        data = data || execData; sel = sel || execSelStages;
+        const hide = document.getElementById('chkHideEmpty') && document.getElementById('chkHideEmpty').checked;
+        let tWC = 0, tMP = 0, maxT = 0, bott = null;
+        data.forEach(st => {
+            if (!sel.has(st.id.toString())) return;
+            const mp = viewVal(st.mpBy, m), wc = st.micros.reduce((a, t) => a + viewVal(t.wcBy, m), 0);
+            if (hide && !(mp > 0 && wc > 0)) return;
+            if (mp > 0) { const tk = wc / mp; tWC += wc; tMP += mp; if (tk > maxT) { maxT = tk; bott = st.id; } }
+        });
+        const lineBalancing = (tMP > 0 && maxT > 0) ? tWC / (tMP * maxT) * 100 : 0;
+        const uph = maxT > 0 ? 60 / maxT : 0, upph = tMP > 0 ? uph / tMP : 0;
+        const ym = m === CONS_MODEL ? realModels() : [m];
+        const y = computeYield({ totMP: tMP, uph }, ym);
+        return { model: m, lineBalancing, totMP: tMP, twc: tWC, uph, upph, bottleneck: maxT, bottStage: bott, yieldRate: y.value, st: yieldWtST(ym) };
+    }
+    // Mix weights: GMES plan quantity (Predictive Planner mapping) when it covers the models, otherwise equal.
+    function mixWeights(models) {
+        let w = {}, basis = "equal";
+        try {
+            if (typeof getPlanWeights === 'function' && typeof planMix !== 'undefined' && planMix.length) {
+                const pw = getPlanWeights(); let tot = 0;
+                models.forEach(m => { const q = (pw.qtyByModel || {})[m] || 0; w[m] = q; tot += q; });
+                if (tot > 0) { models.forEach(m => w[m] /= tot); basis = "plan"; } else w = {};
+            }
+        } catch (e) { w = {}; }
+        if (basis === "equal") models.forEach(m => w[m] = 1 / models.length);
+        return { w, basis };
+    }
+    // Mix KPIs: combine the MODELS' results (never their manpower). Per unit of the mix:
+    //   time = Σ w/UPH_m · man-hours = Σ w·MP_m/UPH_m · work = Σ w·TWC_m/60 · earned ST = Σ w·ST_m/60
+    function mixKPIs(list, weights) {
+        let time = 0, manH = 0, work = 0, paid = 0, earned = 0, attend = 0, wsum = 0, mpW = 0, worst = 0;
+        list.forEach(k => {
+            const w = weights[k.model] || 0; if (!(w > 0) || !(k.uph > 0)) return;
+            wsum += w; time += w / k.uph; manH += w * k.totMP / k.uph; work += w * k.twc; paid += w * k.totMP * k.bottleneck;
+            earned += w * (k.st || 0) / 60; attend += w * (k.totMP + (yieldInputs.indirect || 0)) / k.uph; mpW += w * k.totMP;
+            if (k.bottleneck > worst) worst = k.bottleneck;
+        });
+        if (!(time > 0)) return null;
+        const uph = wsum / time, upph = wsum / manH, lineBalancing = paid > 0 ? work / paid * 100 : 0;
+        let yieldRate = earned > 0 && attend > 0 ? earned / attend * 100 : null;
+        if (yieldInputs.output > 0 && yieldInputs.hours > 0 && earned > 0) {
+            const people = (manH / time) + (yieldInputs.indirect || 0);
+            yieldRate = yieldInputs.output * (earned / wsum) / (people * yieldInputs.hours) * 100;
+        }
+        const mps = list.filter(k => (weights[k.model] || 0) > 0).map(k => k.totMP);
+        return { uph, upph, lineBalancing, yieldRate, mpAvg: mpW / wsum, mpMin: Math.min(...mps), mpMax: Math.max(...mps), worstBottleneck: worst };
+    }
+    function setActiveModel(m) {
+        if (!m || m === simActiveModel) return;
+        const prevDefault = simTaktDefaults[simActiveModel], inp = document.getElementById('inpTakt');
+        simActiveModel = m;
+        syncModelView();
+        if (!simTaktDefaults[m]) simTaktDefaults[m] = defaultTaktFor(m);
+        if (inp && (!inp.value || inp.value === prevDefault) && simTaktDefaults[m]) inp.value = simTaktDefaults[m];   // follow the model unless the user typed a target
+        drawSim();
+    }
+    function renderModelPanel() {
+        const el = document.getElementById('modelPanel'); if (!el) return;
+        const models = realModels();
+        if (!simData.length || !models.length) { el.innerHTML = ''; return; }
+        if (models.length === 1 && models[0] !== LEGACY_MODEL) { el.innerHTML = ''; return; }
+        if (models[0] === LEGACY_MODEL) {
+            el.innerHTML = `<div class="mp-note">This session was saved before model-wise manpower and shows the averaged view it was saved with. Click <b>Refresh Mapping</b> to see each model's exact manpower.</div>`;
+            return;
+        }
+        const list = models.map(m => kpiForModel(m)), base = {};
+        models.forEach(m => base[m] = simBaseKPIs[m]);
+        const mw = mixWeights(models), mix = mixKPIs(list, mw.w);
+        const f = (v, d, suf = '') => (typeof v === 'number' && isFinite(v)) ? v.toFixed(d) + suf : 'N/A';
+        const chg = (cur, b, d, suf = '') => (b && typeof b === 'number' && Math.abs(cur - b) > Math.pow(10, -d) / 2) ? `<span class="mp-base">base ${b.toFixed(d)}${suf}</span>` : '';
+        const consTab = `<button class="mp-tab mp-tab-cons${simActiveModel === CONS_MODEL ? ' active' : ''}" onclick="setActiveModel('${CONS_MODEL}')" title="All ${models.length} selected models averaged into one line (Release 2.1 view). Manpower and work content shown here are averages, so fractions such as 0.33 can appear.">Consolidated<small>${models.length} models averaged</small></button>`;
+        const tabs = consTab + models.map(m => `<button class="mp-tab${m === simActiveModel ? ' active' : ''}" onclick="setActiveModel('${m.replace(/'/g, "\\'")}')" title="${modelLabel(m)}">${modelShort(m)}<small>${m}</small></button>`).join('');
+        const rows = list.map(k => { const b = base[k.model] || {};
+            return `<tr class="${k.model === simActiveModel ? 'active' : ''}" onclick="setActiveModel('${k.model.replace(/'/g, "\\'")}')" title="Show ${modelLabel(k.model)} in the table and chart">
+                <td style="text-align:left;"><b>${modelShort(k.model)}</b> <span style="color:#9aa2b1;">${k.model}</span></td>
+                <td>${(mw.w[k.model] * 100).toFixed(1)}%</td>
+                <td>${fmtMP(k.totMP)}${chg(k.totMP, b.totMP, 0)}</td>
+                <td>${f(k.bottleneck, 4)}${k.bottStage !== null ? ` <span style="color:#9aa2b1;">S${k.bottStage}</span>` : ''}</td>
+                <td>${f(k.uph, 1)}${chg(k.uph, b.uph, 1)}</td><td>${f(k.upph, 2)}</td>
+                <td>${f(k.lineBalancing, 2, '%')}${chg(k.lineBalancing, b.lineBalancing, 2, '%')}</td>
+                <td>${f(k.yieldRate, 1, '%')}</td></tr>`; }).join('');
+        const ck = kpiForModel(CONS_MODEL), cb = simBaseKPIs[CONS_MODEL] || {};
+        const consRow = `<tr class="cons${simActiveModel === CONS_MODEL ? ' active' : ''}" onclick="setActiveModel('${CONS_MODEL}')" title="Show the consolidated (averaged) line in the table and chart">
+                <td style="text-align:left;"><b>Consolidated</b> <span style="color:#7a818e;">all models averaged · Release 2.1 basis</span></td>
+                <td>—</td><td title="Average manpower of the selected models per stage, summed">${fmtMP(ck.totMP)}${chg(ck.totMP, cb.totMP, 2)}</td>
+                <td>${f(ck.bottleneck, 4)}${ck.bottStage !== null ? ` <span style="color:#9aa2b1;">S${ck.bottStage}</span>` : ''}</td>
+                <td>${f(ck.uph, 1)}${chg(ck.uph, cb.uph, 1)}</td><td>${f(ck.upph, 2)}</td>
+                <td>${f(ck.lineBalancing, 2, '%')}${chg(ck.lineBalancing, cb.lineBalancing, 2, '%')}</td><td>${f(ck.yieldRate, 1, '%')}</td></tr>`;
+        const mixRow = mix ? `<tr class="mix"><td style="text-align:left;"><b>Mix</b> <span style="color:#7a818e;">${mw.basis === 'plan' ? 'weighted by GMES plan quantity' : 'equal weights'}</span></td>
+                <td>100%</td><td title="Head count of each model is unchanged; this is the range and the mix-weighted average">${fmtMP(mix.mpMin)}–${fmtMP(mix.mpMax)} <span class="mp-base">avg ${mix.mpAvg.toFixed(1)}</span></td>
+                <td title="Slowest model's bottleneck">${f(mix.worstBottleneck, 4)}</td><td title="Units per hour over the mix: total units ÷ total hours">${f(mix.uph, 1)}</td><td>${f(mix.upph, 2)}</td>
+                <td title="Work time ÷ paid time over the mix">${f(mix.lineBalancing, 2, '%')}</td><td>${f(mix.yieldRate, 1, '%')}</td></tr>` : '';
+        el.innerHTML = `<div class="mp-head"><span class="mp-title">Model in view</span><div class="mp-tabs">${tabs}</div>
+                <label class="mp-all" title="When ticked, − / + and typed manpower change every selected model at once (each model keeps its own value; − / + adds or removes 1 in each)."><input type="checkbox" ${mpApplyAll || simActiveModel === CONS_MODEL ? 'checked' : ''} ${simActiveModel === CONS_MODEL ? 'disabled' : ''} onchange="mpApplyAll=this.checked"> − / + and typed MP apply to all ${models.length} models</label></div>
+            <div class="mp-caption">${simActiveModel === CONS_MODEL
+                ? `<b>Consolidated view</b>: table, chart, KPI cards above and Auto-Optimize use all ${models.length} models <b>averaged into one line</b> (as in Release 2.1), so a stage can show a fraction such as 0.33. − / + add or remove 1 operator on that stage in every model. Pick a model tab to see its exact manpower.`
+                : `Table, chart, KPI cards above and Auto-Optimize use the exact manpower of <b>${modelLabel(simActiveModel)}</b>. Task moves apply to every selected model.`}</div>
+            <table class="mp-table"><thead><tr><th style="text-align:left;">Model (exact data)</th><th>Mix weight</th><th>Total MP</th><th>Bottleneck takt</th><th>UPH</th><th>UPPH</th><th>Line Balancing</th><th>Yield</th></tr></thead>
+            <tbody>${rows}${mixRow}${consRow}</tbody></table>`;
+    }
+
+    // ---- Stage Shuffling Constraints: one stable key per micro-task ----
+    // Key = "<stageId>_<position at mapping time>" (a repeated Stage ID gets "#2", "#3"...). The key travels with the task when it
+    // is moved, so Auto-Optimize always reads that task's own constraint. Keys saved before this release use the same form.
+    function assignMicroKeys(data) {
+        const seen = {};
+        data.forEach(st => {
+            const id = String(st.id); seen[id] = (seen[id] || 0) + 1;
+            const sk = seen[id] > 1 ? `${id}#${seen[id]}` : id;
+            st.micros.forEach((m, i) => { if (!m.key) m.key = `${sk}_${i}`; });
+        });
+    }
+    // Reads a constraint cell. Accepts: blank; FREE / ANY / ALL / * (any stage); "5-20", "5 to 20", "5:20", "S5-S20" (a range);
+    // "12" (one stage); and repairs values Excel turned into dates ("Jan-55" -> 1-55, "May-20" -> 5-20, "20-May" -> 5-20).
+    const SHUF_MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+    function shufMonth(w) { return SHUF_MONTHS[String(w).slice(0, 3).toLowerCase()] || 0; }
+    function parseShuffleConstraint(raw) {
+        let v = (raw === null || raw === undefined) ? "" : String(raw).trim();
+        if (!v) return { kind: 'empty', text: '' };
+        if (/^(free|any|all|\*)$/i.test(v)) return { kind: 'free', text: 'FREE' };
+        let m, repaired = false, a, b;
+        const t = v.replace(/[–—~]/g, '-').replace(/\s+to\s+/i, '-').replace(/:/g, '-');
+        if ((m = t.match(/^s?\s*(\d+)\s*-\s*s?\s*(\d+)$/i))) { a = +m[1]; b = +m[2]; }
+        else if ((m = t.match(/^s?\s*(\d+)$/i))) { a = b = +m[1]; }
+        else if ((m = t.match(/^([a-z]{3,9})[-\s/](\d{2,4})$/i)) && shufMonth(m[1])) {
+            a = shufMonth(m[1]); b = (+m[2]) % 100; repaired = true;            // "Jan-55" (month-year) = 1-55
+        }
+        else if ((m = t.match(/^(\d{1,2})[-\s/]([a-z]{3,9})(?:[-\s/](\d{2,4}))?$/i)) && shufMonth(m[2])) {
+            if (m[3] && +m[1] === 1) { a = shufMonth(m[2]); b = (+m[3]) % 100; }   // "1-Jan-55" (full date of month-year) = 1-55
+            else { a = +m[1]; b = shufMonth(m[2]); }                            // "20-May" (day-month) = 5-20
+            repaired = true;
+        }
+        else return { kind: 'invalid', text: v };
+        if (a > b) { const x = a; a = b; b = x; }
+        return { kind: 'range', a, b, text: a === b ? String(a) : `${a}-${b}`, repaired };
+    }
+    // Stage indices (in simData) a constraint allows, or null for "no constraint" (neighbouring stages).
+    function shuffleTargets(c, srcIdx) {
+        if (!c || c.kind === 'empty' || c.kind === 'invalid') return null;
+        const out = [];
+        if (c.kind === 'free') { simData.forEach((st, i) => { if (i !== srcIdx) out.push(i); }); return out; }
+        const ia = simData.findIndex(st => String(st.id) === String(c.a)), ib = simData.findIndex(st => String(st.id) === String(c.b));
+        if (ia === -1 || ib === -1) return null;
+        for (let i = Math.min(ia, ib); i <= Math.max(ia, ib); i++) if (i !== srcIdx) out.push(i);
+        return out;
+    }
+    function checkShuffleInput(el) {
+        const c = parseShuffleConstraint(el.value);
+        if (c.kind === 'range' || c.kind === 'free') el.value = c.text;
+        el.classList.toggle('shuf-bad', c.kind === 'invalid');
+        el.title = c.kind === 'invalid' ? 'Not a valid range. Use e.g. 5-20, 12, or FREE.' : '';
+    }
+    // Yield Rate inputs (shared by Dashboard and Optimizer). Capacity basis by default; Actual output + Hours switch to actual LG yield.
+    let yieldInputs = { indirect: 0, output: 0, hours: 0 };
+    function yieldWtST(models) {
+        const ms = (models || []).filter(m => (gMaster[m.toUpperCase()] || 0) > 0);
+        return ms.length ? ms.reduce((a, m) => a + gMaster[m.toUpperCase()], 0) / ms.length : 0;
+    }
+    // LG index: Yield = earned standard man-hours ÷ attendance man-hours.
+    //   capacity basis: output = line capacity (UPH) for one hour  ->  UPH × ST ÷ 60 ÷ (direct MP + indirect MP)
+    //   actual basis  : output = units produced in the working hours ->  Output × ST ÷ 60 ÷ ((direct + indirect MP) × hours)
+    function computeYield(kpi, models) {
+        if (!models || !models.length) models = Array.from(document.querySelectorAll('.m-check:checked')).map(i => i.value);
+        const st = yieldWtST(models), direct = kpi ? (kpi.totMP || 0) : 0, people = direct + (yieldInputs.indirect || 0);
+        if (!(st > 0)) return { value: null, basis: 'needs MASTER ST' };
+        if (!(people > 0)) return { value: null, basis: 'no manpower' };
+        if (yieldInputs.output > 0 && yieldInputs.hours > 0)
+            return { value: yieldInputs.output * st / 60 / (people * yieldInputs.hours) * 100, basis: 'actual', st, people };
+        if (!(kpi && kpi.uph > 0)) return { value: null, basis: 'no capacity' };
+        return { value: kpi.uph * st / 60 / people * 100, basis: 'capacity', st, people };
+    }
+    function renderYieldBars() {
+        const v = k => yieldInputs[k] ? yieldInputs[k] : '';
+        document.querySelectorAll('[data-yield-bar]').forEach(el => {
+            el.innerHTML = `<span class="yb-title">Yield Rate inputs</span>
+                <label>Indirect MP <input type="number" min="0" step="1" value="${v('indirect')}" placeholder="0" oninput="setYieldInput('indirect', this.value)"></label>
+                <label>Actual output (units) <input type="number" min="0" step="1" value="${v('output')}" placeholder="optional" oninput="setYieldInput('output', this.value)"></label>
+                <label>Working hours <input type="number" min="0" step="0.5" value="${v('hours')}" placeholder="optional" oninput="setYieldInput('hours', this.value)"></label>
+                <span class="yb-note">${(yieldInputs.output > 0 && yieldInputs.hours > 0) ? 'Actual basis: Output × GERP ST ÷ 60 ÷ ((MP + indirect) × hours)' : 'Capacity basis: UPH × GERP ST ÷ 60 ÷ (MP + indirect). Enter output and hours for the actual yield.'}</span>`;
+        });
+    }
+    function setYieldInput(key, val) {
+        const n = parseFloat(val); yieldInputs[key] = (isNaN(n) || n < 0) ? 0 : n;
+        document.querySelectorAll('[data-yield-bar] .yb-note').forEach(e => e.textContent = (yieldInputs.output > 0 && yieldInputs.hours > 0)
+            ? 'Actual basis: Output × GERP ST ÷ 60 ÷ ((MP + indirect) × hours)'
+            : 'Capacity basis: UPH × GERP ST ÷ 60 ÷ (MP + indirect). Enter output and hours for the actual yield.');
+        // keep the twin input (Dashboard / Optimizer) in step without re-rendering the one being typed in
+        const idx = { indirect: 0, output: 1, hours: 2 }[key];
+        document.querySelectorAll('[data-yield-bar]').forEach(el => { const inp = el.querySelectorAll('input')[idx]; if (inp && inp !== document.activeElement) inp.value = yieldInputs[key] || ''; });
+        if (typeof gRows !== 'undefined' && gRows.length) baseKPI = updateDashboardKPIs();
+        if (typeof renderKPITracker === 'function') renderKPITracker();
+    }
     let selStages = new Set();
     let iterationCounter = 1;
 
@@ -1572,15 +1863,16 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
     // this at all, leaving the panel empty after loading a saved session.
     function renderShuffleBody() {
         let shufHtml = "";
+        assignMicroKeys(simData);
         simData.forEach((s) => {
             s.micros.forEach((m, mIdx) => {
-                const inputId = `shuf_${s.id}_${mIdx}`;
+                const inputId = `shuf_${m.key}`;
                 shufHtml += `
                 <tr>
                     <td style="font-weight:800;">S${s.id}</td>
                     <td style="text-align:left; font-size:9px;" title="${m.name} (${m.part})">S${s.id}_${m.name}</td>
                     <td>
-                        <input type="text" id="${inputId}" placeholder="e.g. 5-20" style="width:100%; box-sizing:border-box; padding:4px; border:1px solid #d1d9e6; border-radius:4px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:10px;">
+                        <input type="text" id="${inputId}" placeholder="e.g. 5-20" onchange="checkShuffleInput(this)" style="width:100%; box-sizing:border-box; padding:4px; border:1px solid #d1d9e6; border-radius:4px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:10px;">
                     </td>
                 </tr>`;
             });
@@ -1615,30 +1907,37 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
         
         setTimeout(() => {
             simData = []; let cur = null; let totalMP = 0; let sumST = 0; let curPart = "";
-            selModels.forEach(m => sumST += gMaster[m.toUpperCase()] || 0);
+            const keepCons = simActiveModel === CONS_MODEL && selModels.length > 1;
+            const activeM = selModels.includes(simActiveModel) ? simActiveModel : selModels[0];
+            simActiveModel = activeM; simBaseKPIs = {}; simTaktDefaults = {};
+            sumST = gMaster[activeM.toUpperCase()] || 0;
+            simSelModels = selModels.slice();
 
             for (let i = 3; i < gRows.length; i++) {
                 const r = gRows[i];
                 if (r[0]) {
                     if (cur) simData.push(cur);
-                    let avgMP = 0; selModels.forEach(m => avgMP += parseFloat(r[modelColMap[m].mp])||0);
+                    const mpBy = {}; selModels.forEach(m => mpBy[m] = parseFloat(r[modelColMap[m].mp])||0);   // exact value per model, never averaged
                     // Station/Stage Name = Assembly Category (col 2 of source); Part Name (col 3, forward-filled) tracked per micro-task below
-                    cur = { id: r[0], name: (r[1]||"Station").toString().trim(), mp: avgMP/selModels.length, micros: [] };
+                    cur = { id: r[0], name: (r[1]||"Station").toString().trim(), mp: mpBy[activeM] || 0, mpBy, micros: [] };
                     totalMP += cur.mp;
                     curPart = ""; // reset part-name carry-forward at each new station boundary
                 }
                 if (r[2]) curPart = r[2].toString().trim();
                 if (cur) {
-                    let mWC = 0; selModels.forEach(m => mWC += parseFloat(r[modelColMap[m].tt])||0);
+                    const wcBy = {}; selModels.forEach(m => wcBy[m] = parseFloat(r[modelColMap[m].tt])||0);
                     const taskName = (r[3] || "").toString().trim();
-                    cur.micros.push({ name: taskName || "(Unnamed Task)", part: curPart || "—", wc: mWC/selModels.length, fixed: false });
+                    cur.micros.push({ name: taskName || "(Unnamed Task)", part: curPart || "—", wc: wcBy[activeM] || 0, wcBy, fixed: false });
                 }
             }
             if (cur) simData.push(cur);
+            assignMicroKeys(simData);
 
             selStages = new Set(simData.map(s => s.id.toString()));
             stageFilterOpen = false; stageFilterSearchTerm = "";
-            document.getElementById('inpTakt').value = (totalMP > 0) ? (sumST / selModels.length / totalMP).toFixed(4) : 0;
+            document.getElementById('inpTakt').value = (totalMP > 0) ? (sumST / totalMP).toFixed(4) : 0;   // GERP ST ÷ total MP of the model in view
+            simTaktDefaults[activeM] = document.getElementById('inpTakt').value;
+            if (keepCons) { simActiveModel = CONS_MODEL; syncModelView(); simTaktDefaults[CONS_MODEL] = defaultTaktFor(CONS_MODEL); if (simTaktDefaults[CONS_MODEL]) document.getElementById('inpTakt').value = simTaktDefaults[CONS_MODEL]; }
 
             renderShuffleBody();
 
@@ -1655,7 +1954,10 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
 
             setTimeout(function() {
                 drawSim();
+                simSelModels.forEach(m => simBaseKPIs[m] = kpiForModel(m));   // per-model baseline, before any manual edits
+                if (simSelModels.length > 1) simBaseKPIs[CONS_MODEL] = kpiForModel(CONS_MODEL);
                 simBaseKPI = computeLiveKPIs(); // baseline snapshot captured immediately after (re)mapping, before any manual edits
+                simBaseKPIs[simActiveModel] = Object.assign({}, simBaseKPIs[simActiveModel], simBaseKPI);
                 renderKPITracker();
                 loadShufflingConstraints();
                 showPulse(false);
@@ -1759,9 +2061,9 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
                 </td>
                 <td>
                     <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
-                        <button class="arrow-btn" onclick="adjustMP(${oIdx},-0.5)">-</button>
-                        <input type="number" class="mp-input" step="0.5" min="0" value="${s.mp.toFixed(1)}" onchange="setMP(${oIdx}, this.value)">
-                        <button class="arrow-btn" onclick="adjustMP(${oIdx},0.5)">+</button>
+                        <button class="arrow-btn" onclick="adjustMP(${oIdx},-1)">-</button>
+                        <input type="number" class="mp-input" step="any" min="0" value="${fmtMP(s.mp)}" onchange="setMP(${oIdx}, this.value)" title="${s.mpBy && simSelModels.length > 1 ? 'Exact MP per model: ' + simSelModels.map(m => modelShort(m) + ' ' + fmtMP(s.mpBy[m] || 0)).join(' · ') : ''}">
+                        <button class="arrow-btn" onclick="adjustMP(${oIdx},1)">+</button>
                     </div>
                 </td>
                 <td>${taktCell}</td>
@@ -1826,6 +2128,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             }
         });
         renderKPITracker();
+        renderModelPanel();
         updateUndoRedoButtons();
         renderStageFilterOverlay();
     }
@@ -1967,11 +2270,12 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             run: iterationCounter,
             type: payload.type,
             task: payload.task,
+            model: payload.model || (realModels().length > 1 && payload.type !== "CAPACITY" ? `All ${realModels().length} models` : modelLabel(simActiveModel)),
             srcStage: payload.src ? `S${payload.src.id} - ${payload.src.name}` : "N/A",
-            srcMP: payload.src ? payload.src.mp.toFixed(1) : "N/A",
+            srcMP: payload.src ? fmtMP(payload.src.mp) : "N/A",
             srcTaktDiff: payload.src ? `${payload.src.oldTakt.toFixed(4)} → ${payload.src.newTakt.toFixed(4)}` : "N/A",
             destStage: payload.dest ? `S${payload.dest.id} - ${payload.dest.name}` : "N/A",
-            destMP: payload.dest ? payload.dest.mp.toFixed(1) : "N/A",
+            destMP: payload.dest ? fmtMP(payload.dest.mp) : "N/A",
             destTaktDiff: payload.dest ? `${payload.dest.oldTakt.toFixed(4)} → ${payload.dest.newTakt.toFixed(4)}` : "N/A",
             bottleneck: maxT.toFixed(4),
             oldLBE: payload.oldLBE.toFixed(2) + "%",
@@ -1998,7 +2302,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
     // drifted from the last EXECUTED snapshot. Deliberately excludes the task-lock flag, since
     // locking/unlocking a task does not itself change any calculated Takt/KPI value.
     function stationSignature(s) {
-        return s.mp.toFixed(4) + '|' + s.micros.map(m => m.name + '~' + m.part + '~' + m.wc.toFixed(6)).join(',');
+        return s.mp.toFixed(4) + '|' + JSON.stringify(s.mpBy || {}) + '|' + s.micros.map(m => m.name + '~' + m.part + '~' + m.wc.toFixed(6)).join(',');
     }
 
     // Compares by array INDEX (not station id) -- the source data occasionally contains duplicate
@@ -2037,6 +2341,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
         pendingChanges = snap.pendingChanges;
         if (snap.selStages) selStages = new Set(snap.selStages);
         if (snap.execSelStages) execSelStages = new Set(snap.execSelStages);
+        syncModelView();   // undo/redo shows the model currently in view
     }
 
     function pushUndoSnapshot() {
@@ -2148,24 +2453,38 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
     }
 
     function adjustMP(idx, delta) {
-        setMP(idx, Math.max(0, simData[idx].mp + delta));
+        // +/- move by exactly 1 operator; never below 0. Uploaded values are not rounded.
+        if ((mpApplyAll || simActiveModel === CONS_MODEL) && simData[idx].mpBy && realModels().length > 1) { setMP(idx, null, delta); return; }
+        setMP(idx, Math.max(0, +(simData[idx].mp + delta).toFixed(4)));
     }
 
     // Draft-only edit -- same reasoning as manualShift() above: no processing pulse until Execute & Save.
-    function setMP(idx, val) {
+    function setMP(idx, val, delta) {
         const numVal = parseFloat(val);
-        if(isNaN(numVal) || numVal < 0) return;
+        if (delta === undefined && (isNaN(numVal) || numVal < 0)) return;
+        if (simActiveModel === CONS_MODEL && delta === undefined && simData[idx].mpBy) {
+            appAlert("The Consolidated view shows averaged manpower, so a typed value cannot be split across the models.\n\nUse − / + here (adds or removes 1 operator on this stage in every model), or pick a model tab and type the value there.", { title: "Consolidated view" });
+            drawSim(); return;
+        }
         pushUndoSnapshot();
         const oldLBE = getEff();
         const targetStage = simData[idx];
         const oldTakt = getStageTakt(targetStage);
+        const all = (mpApplyAll || simActiveModel === CONS_MODEL) && targetStage.mpBy && realModels().length > 1;
 
-        targetStage.mp = numVal;
+        if (targetStage.mpBy) {
+            (all ? realModels() : [simActiveModel]).forEach(m => {
+                const cur = +(targetStage.mpBy[m] || 0);
+                targetStage.mpBy[m] = delta !== undefined ? Math.max(0, +(cur + delta).toFixed(4)) : numVal;
+            });
+            targetStage.mp = viewVal(targetStage.mpBy, simActiveModel);
+        } else targetStage.mp = numVal;
         const newTakt = getStageTakt(targetStage);
 
         pushAuditLog({
             type: "CAPACITY",
             task: "Manual MP Feed",
+            model: all ? `All ${realModels().length} models${simActiveModel === CONS_MODEL ? ' (consolidated view)' : ''}` : modelLabel(simActiveModel),
             src: { id: targetStage.id, name: targetStage.name, mp: targetStage.mp, oldTakt: oldTakt, newTakt: newTakt },
             dest: null,
             oldLBE: oldLBE
@@ -2174,7 +2493,18 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
         drawSim();
     }
 
-    function startOptimization(totalSteps) {
+    async function startOptimization(totalSteps) {
+        if (!simData.length) return;
+        assignMicroKeys(simData);
+        const bad = [];
+        simData.forEach(s => s.micros.forEach(m => {
+            const el = document.getElementById(`shuf_${m.key}`);
+            if (el && parseShuffleConstraint(el.value).kind === 'invalid') { bad.push(`S${s.id} · ${m.name}: "${el.value}"`); el.classList.add('shuf-bad'); }
+        }));
+        if (bad.length) {
+            const go = await appConfirm(`${bad.length} shuffling constraint(s) are not valid ranges:\n\n${bad.slice(0, 8).join('\n')}${bad.length > 8 ? `\n… and ${bad.length - 8} more` : ''}\n\nThose tasks will only be moved to neighbouring stages. Fix them first (e.g. 5-20, 12 or FREE) or continue?`, { title: "Invalid Constraints", okText: "Continue" });
+            if (!go) return;
+        }
         iterationCounter++;
         pushUndoSnapshot();
         recursiveOptimize(totalSteps, totalSteps);
@@ -2215,28 +2545,16 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
                     if (t.fixed) continue;
 
                     let tIdx = curS.micros.indexOf(t);
-                    let val = document.getElementById(`shuf_${curS.id}_${tIdx}`)?.value.trim();
-                    let adjs = [];
-                    let parsedRange = false;
-
-                    if (val && val.includes('-')) {
-                        let parts = val.split('-');
-                        let iStart = simData.findIndex(s => s.id == parts[0].trim());
-                        let iEnd = simData.findIndex(s => s.id == parts[1].trim());
-                        if(iStart !== -1 && iEnd !== -1) {
-                            let minI = Math.min(iStart, iEnd);
-                            let maxI = Math.max(iStart, iEnd);
-                            for(let i=minI; i<=maxI; i++) {
-                                if(simData[i] && simData[i].id !== curS.id) adjs.push(i);
-                            }
-                            parsedRange = true;
-                        }
-                    }
-
-                    if (!parsedRange) {
+                    // the task's OWN constraint (keyed to the task, so it is still found after earlier moves)
+                    let val = t.key ? (document.getElementById(`shuf_${t.key}`)?.value || "") : "";
+                    let adjs = shuffleTargets(parseShuffleConstraint(val), targetIdx);
+                    if (adjs === null) {
+                        adjs = [];
                         if(targetIdx > 0) adjs.push(targetIdx - 1);
                         if(targetIdx < simData.length - 1) adjs.push(targetIdx + 1);
                     }
+                    // nearest allowed stage first (keeps moves short; upstream first on a tie)
+                    adjs.sort((x, y) => Math.abs(x - targetIdx) - Math.abs(y - targetIdx) || x - y);
 
                     for (let nIdx of adjs) {
                         let nS = simData[nIdx];
@@ -2317,17 +2635,22 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             return;
         }
 
-        let constraints = {};
-        let positionalCounter = 0;
-
+        let constraints = {}, invalid = [];
+        assignMicroKeys(simData);
         simData.forEach(s => {
-            s.micros.forEach((m, mIdx) => {
-                const inputEl = inputs[positionalCounter++];
-                if (inputEl && inputEl.value.trim() !== "") {
-                    constraints[`${s.id}_${mIdx}`] = inputEl.value.trim();
-                }
+            s.micros.forEach((m) => {
+                const inputEl = document.getElementById(`shuf_${m.key}`);
+                if (!inputEl || inputEl.value.trim() === "") return;
+                const c = parseShuffleConstraint(inputEl.value);
+                if (c.kind === 'invalid') { invalid.push(`S${s.id} · ${m.name}: "${c.text}"`); inputEl.classList.add('shuf-bad'); return; }
+                inputEl.value = c.text; inputEl.classList.remove('shuf-bad');
+                constraints[m.key] = c.text;
             });
         });
+        if (invalid.length) {
+            const go = await appConfirm(`${invalid.length} constraint(s) are not valid ranges and will NOT be saved:\n\n${invalid.slice(0, 8).join('\n')}${invalid.length > 8 ? `\n… and ${invalid.length - 8} more` : ''}\n\nUse e.g. 5-20, 12 or FREE. Save the valid ones anyway?`, { title: "Invalid Constraints", okText: "Save valid ones" });
+            if (!go) return;
+        }
 
         try {
             if (typeof showPulse === "function") {
@@ -2411,15 +2734,9 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             if (data && data.constraints && Object.keys(data.constraints).length > 0) {
                 if (inputs.length === 0) return;
                 
-                let positionalCounter = 0;
-                simData.forEach(s => {
-                    s.micros.forEach((m, mIdx) => {
-                        const inputEl = inputs[positionalCounter++];
-                        const lookupKey = `${s.id}_${mIdx}`;
-                        if (inputEl && data.constraints[lookupKey] !== undefined) {
-                            inputEl.value = data.constraints[lookupKey];
-                        }
-                    });
+                Object.keys(data.constraints).forEach(key => {
+                    const inputEl = document.getElementById(`shuf_${key}`);
+                    if (inputEl) { inputEl.value = data.constraints[key]; checkShuffleInput(inputEl); }
                 });
             }
         } catch (err) {
@@ -2427,38 +2744,77 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
         }
     }
 
+    // Excel template. The range column is stored as TEXT so Excel never turns "1-55" into a date ("Jan-55").
     function downloadShuffleTemplate() {
-        let csv = "Microstage_Key,Custom_Range_Limit\n";
-        simData.forEach(s => {
-            s.micros.forEach((m, mIdx) => {
-                let val = document.getElementById(`shuf_${s.id}_${mIdx}`)?.value || "";
-                csv += `S${s.id}_${mIdx},${val}\n`;
-            });
-        });
-        const b = new Blob([csv], {type:'text/csv'}); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download="Micro_Shuffle_Overrides.csv"; l.click();
+        if (!simData.length) { appAlert("Run Refresh Mapping first.", { tone: "warning", title: "No Mapping" }); return; }
+        assignMicroKeys(simData);
+        const aoa = [["Microstage_Key", "Stage_ID", "Stage_Name", "Micro_Task", "Part", "Custom_Range_Limit"]];
+        simData.forEach(s => s.micros.forEach(m => {
+            const val = document.getElementById(`shuf_${m.key}`)?.value || "";
+            aoa.push([`S${m.key}`, String(s.id), s.name, m.name, m.part || "", val]);
+        }));
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        for (let r = 1; r < aoa.length; r++) {                       // force text cells in the range column, even empty ones
+            const ref = XLSX.utils.encode_cell({ r, c: 5 });
+            ws[ref] = { t: 's', v: String(aoa[r][5] || ""), z: '@' };
+            const k = XLSX.utils.encode_cell({ r, c: 1 }); ws[k] = { t: 's', v: aoa[r][1], z: '@' };
+        }
+        ws['!cols'] = [{ wch: 16 }, { wch: 9 }, { wch: 28 }, { wch: 40 }, { wch: 22 }, { wch: 20 }];
+        const help = XLSX.utils.aoa_to_sheet([
+            ["How to fill Custom_Range_Limit"],
+            ["5-20", "task may move to any stage from Stage 5 to Stage 20"],
+            ["12", "task may move only to Stage 12"],
+            ["FREE (or ANY)", "task may move to any stage"],
+            ["(blank)", "no constraint: Auto-Optimize uses the neighbouring stages"],
+            [""],
+            ["Do not change Microstage_Key. Upload the file with ↑ Upload on the Optimizer page."]]);
+        help['!cols'] = [{ wch: 18 }, { wch: 60 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Constraints");
+        XLSX.utils.book_append_sheet(wb, help, "How to use");
+        XLSX.writeFile(wb, "Micro_Shuffle_Overrides.xlsx");
     }
 
+    // Accepts the .xlsx above or a .csv (incl. older 2-column files). Values Excel already turned into dates are repaired.
     function uploadShuffleTemplate(input) {
-        if(!input.files[0]) return;
+        const file = input.files[0]; if (!file) return;
+        assignMicroKeys(simData);
+        const isCsv = /\.csv$/i.test(file.name);
         const reader = new FileReader();
         reader.onload = function(e) {
-            // Robust round-trip parsing (verified against downloadShuffleTemplate's own output format):
-            // supports CRLF/LF line endings and strictly strips only the leading "S" of the "S<id>_<idx>" key.
-            const lines = e.target.result.split(/\r\n|\r|\n/);
-            let applied = 0, skipped = 0;
-            lines.forEach((line, i) => {
-                if (i === 0 || !line.trim()) return; // skip header + blank lines
-                const parts = line.split(',');
-                const keyStr = (parts[0] || '').trim();
-                const val = (parts[1] || '').trim();
-                if (!keyStr) { skipped++; return; }
+            let rows;
+            try {
+                const wb = isCsv ? XLSX.read(e.target.result, { type: 'string', raw: true })
+                                 : XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+            } catch (err) {
+                appAlert("This file could not be read. Use the Excel file from ↓ Download or a CSV.", { tone: "danger", title: "Upload Failed" }); input.value = ""; return;
+            }
+            const head = (rows[0] || []).map(h => String(h).trim().toLowerCase());
+            const kc = Math.max(0, head.indexOf('microstage_key'));
+            let vc = head.indexOf('custom_range_limit'); if (vc === -1) vc = head.length >= 2 ? 1 : 1;
+            let applied = 0, repaired = 0, cleared = 0, skipped = 0; const bad = [];
+            rows.slice(1).forEach((r, i) => {
+                const keyStr = String(r[kc] || '').trim();
+                if (!keyStr) return;
                 const inpEl = document.getElementById(`shuf_${keyStr.replace(/^S/i, '')}`);
-                if (inpEl) { inpEl.value = val; applied++; } else { skipped++; }
+                if (!inpEl) { skipped++; return; }
+                const c = parseShuffleConstraint(r[vc]);
+                if (c.kind === 'invalid') { bad.push(`Row ${i + 2} (${keyStr}): "${c.text}"`); inpEl.value = c.text; inpEl.classList.add('shuf-bad'); return; }
+                inpEl.classList.remove('shuf-bad');
+                if (c.kind === 'empty') { if (inpEl.value) cleared++; inpEl.value = ''; return; }
+                inpEl.value = c.text; applied++; if (c.repaired) repaired++;
             });
-            appAlert(`${applied} override(s) matched and applied.${skipped ? ` ${skipped} row(s) skipped (no matching micro-task in the current mapping).` : ''}`, { tone: skipped ? "warning" : "success", title: "Shuffle Template Applied" });
+            const lines = [`${applied} constraint(s) applied.`];
+            if (repaired) lines.push(`${repaired} value(s) that Excel had turned into dates were repaired (e.g. "Jan-55" → 1-55). Please check them.`);
+            if (cleared) lines.push(`${cleared} constraint(s) cleared (blank in the file).`);
+            if (skipped) lines.push(`${skipped} row(s) skipped: no matching micro-task in the current mapping.`);
+            if (bad.length) lines.push(`${bad.length} value(s) are not valid ranges and are marked red:\n${bad.slice(0, 8).join('\n')}${bad.length > 8 ? `\n… and ${bad.length - 8} more` : ''}`);
+            lines.push(`Click Submit Overrides to save them to the database.`);
+            appAlert(lines.join('\n\n'), { tone: (bad.length || skipped) ? "warning" : "success", title: "Shuffle Constraints Uploaded" });
             input.value = "";
         };
-        reader.readAsText(input.files[0]);
+        if (isCsv) reader.readAsText(file); else reader.readAsArrayBuffer(file);
     }
 
     function renderModelTable() {
@@ -2484,6 +2840,7 @@ Efficiency = 8.75 ÷ (5 × 2.4) × 100 = 72.92 %</div>
             h += `<tr>
                 <td style="font-weight:800;">${m.run}</td>
                 <td>${m.type}</td>
+                <td><div style="max-width:130px; white-space:normal; word-break:break-word;">${m.model || '—'}</div></td>
                 <td><div style="max-width:160px; white-space:normal; word-break:break-word;" title="${m.task}">${m.task}</div></td>
                 <td style="border-left:1px solid #ccc;"><div style="max-width:160px; white-space:normal; word-break:break-word;" title="${m.srcStage}">${m.srcStage}</div></td>
                 <td>${m.srcMP}</td>
@@ -2596,14 +2953,14 @@ async function loadRunIntoActiveLedger(optId) {
             const response = await fetch(`/api/get_optimization_data/${optId}`);
             const data = await response.json();
             
-            let csv = "Run_Iteration,Action_Type,Micro_Task_Shuffled,Source_Stage,Source_MP,Source_Takt_Change,Target_Stage,Target_MP,Target_Takt_Change,Global_Bottleneck,Global_LBE_Change,LBE_Delta,Timestamp\n";
+            let csv = "Run_Iteration,Action_Type,Model,Micro_Task_Shuffled,Source_Stage,Source_MP,Source_Takt_Change,Target_Stage,Target_MP,Target_Takt_Change,Global_Bottleneck,Global_LBE_Change,LBE_Delta,Timestamp\n";
             data.history.forEach((m) => {
                 let sStage = (m.srcStage||"").replace(/,/g, '');
                 let tStage = (m.destStage||"").replace(/,/g, '');
                 let sTakt = (m.srcTaktDiff||"").replace(/→/g, 'to');
                 let tTakt = (m.destTaktDiff||"").replace(/→/g, 'to');
                 let lbeC = `${m.oldLBE} to ${m.newLBE}`;
-                csv += `${m.run},${m.type},"${m.task}",${sStage},${m.srcMP},${sTakt},${tStage},${m.destMP},${tTakt},${m.bottleneck},${lbeC},${m.delta},${m.time}\n`;
+                csv += `${m.run},${m.type},"${(m.model || '').replace(/"/g, "'")}","${m.task}",${sStage},${m.srcMP},${sTakt},${tStage},${m.destMP},${tTakt},${m.bottleneck},${lbeC},${m.delta},${m.time}\n`;
             });
             
             const b = new Blob([csv], {type:'text/csv'}); 
@@ -2618,15 +2975,15 @@ async function loadRunIntoActiveLedger(optId) {
     }
 
     function downloadAuditCSV(runId = null) {
-        let csv = "Run_Iteration,Action_Type,Micro_Task_Shuffled,Source_Stage,Source_MP,Source_Takt_Change,Target_Stage,Target_MP,Target_Takt_Change,Global_Bottleneck,Global_LBE_Change,LBE_Delta,Timestamp\n";
+        let csv = "Run_Iteration,Action_Type,Model,Micro_Task_Shuffled,Source_Stage,Source_MP,Source_Takt_Change,Target_Stage,Target_MP,Target_Takt_Change,Global_Bottleneck,Global_LBE_Change,LBE_Delta,Timestamp\n";
         let toExport = runId ? movementHistory.filter(m => m.run === runId) : movementHistory;
-        movementHistory.forEach((m) => {
+        toExport.forEach((m) => {
             let sStage = m.srcStage.replace(/,/g, '');
             let tStage = m.destStage.replace(/,/g, '');
             let sTakt = m.srcTaktDiff.replace(/→/g, 'to');
             let tTakt = m.destTaktDiff.replace(/→/g, 'to');
             let lbeC = `${m.oldLBE} to ${m.newLBE}`;
-            csv += `${m.run},${m.type},"${m.task}",${sStage},${m.srcMP},${sTakt},${tStage},${m.destMP},${tTakt},${m.bottleneck},${lbeC},${m.delta},${m.time}\n`;
+            csv += `${m.run},${m.type},"${(m.model || '').replace(/"/g, "'")}","${m.task}",${sStage},${m.srcMP},${sTakt},${tStage},${m.destMP},${tTakt},${m.bottleneck},${lbeC},${m.delta},${m.time}\n`;
         });
         
         const b = new Blob([csv], {type:'text/csv'}); const l = document.createElement('a'); l.href = URL.createObjectURL(b); 
@@ -2803,13 +3160,14 @@ async function loadRunIntoActiveLedger(optId) {
             execSelStages: Array.from(execSelStages),
             movementHistory, pendingChanges,
             iterationCounter,
-            baseKPI, simBaseKPI,
+            baseKPI, simBaseKPI, simBaseKPIs, simActiveModel, simSelModels, mpApplyAll, simTaktDefaults,
             inpTakt: document.getElementById('inpTakt') ? document.getElementById('inpTakt').value : "",
             selectedTools: Array.from(document.querySelectorAll('.t-check:checked')).map(i => i.value),
             selectedModels: Array.from(document.querySelectorAll('.m-check:checked')).map(i => i.value),
             // Stage Shuffling Constraints panel state (previously not captured at all -- this is
             // what's needed to restore it to exactly where the user left it).
             shuffleInputValues: captureShuffleInputValues(),
+            yieldInputs: Object.assign({}, yieldInputs),
             hideIdle: document.getElementById('chkHideEmpty') ? document.getElementById('chkHideEmpty').checked : false,
             breachedOnly: document.getElementById('chkBreachOnly') ? document.getElementById('chkBreachOnly').checked : false
         };
@@ -2915,11 +3273,20 @@ async function loadRunIntoActiveLedger(optId) {
             toolMap = snap.toolMap || {}; modelColMap = snap.modelColMap || {}; mKeys = snap.mKeys || [];
             simData = snap.simData || [];
             execData = snap.execData || deepCloneSimData(simData);
+            simSelModels = (snap.simSelModels || snap.selectedModels || []).slice();
+            simBaseKPIs = snap.simBaseKPIs || {}; mpApplyAll = !!snap.mpApplyAll; simTaktDefaults = snap.simTaktDefaults || {};
+            if (simData.length && !simData[0].mpBy) {            // saved before model-wise manpower: keep it as one averaged "saved view"
+                ensureModelMaps(simData, LEGACY_MODEL); ensureModelMaps(execData, LEGACY_MODEL);
+                simSelModels = [LEGACY_MODEL]; simActiveModel = LEGACY_MODEL;
+            } else simActiveModel = (snap.simActiveModel && (simSelModels.includes(snap.simActiveModel) || (snap.simActiveModel === CONS_MODEL && simSelModels.length > 1))) ? snap.simActiveModel : (simSelModels[0] || "");
+            if (snap.yieldInputs) yieldInputs = Object.assign({ indirect: 0, output: 0, hours: 0 }, snap.yieldInputs);
             movementHistory = snap.movementHistory || [];
             pendingChanges = snap.pendingChanges || [];
             iterationCounter = snap.iterationCounter || 1;
             baseKPI = snap.baseKPI || null;
             simBaseKPI = snap.simBaseKPI || null;
+            if (simActiveModel === LEGACY_MODEL && simBaseKPI && !simBaseKPIs[LEGACY_MODEL]) simBaseKPIs[LEGACY_MODEL] = simBaseKPI;
+            syncModelView();
             undoStack = []; redoStack = [];
 
             renderRawData();
@@ -3409,7 +3776,7 @@ function recomputePlanner(paramsOnly) {
     const breaches = stations.filter(s => s.mp > 0 && s.takt > taktTarget + 1e-12).length;
     const wtST = Object.keys(pw.weights).reduce((a, m) => a + pw.weights[m] * (gMaster[m.toUpperCase()] || 0), 0);
     const yieldMH = Q * wtST / 60, attendMH = (MPline + indirect) * H * D, yieldRate = attendMH > 0 ? yieldMH / attendMH * 100 : 0;
-    stations.forEach(s => s.mpNeeded = s.wc > 0 ? Math.ceil((s.wc / taktTarget) * 2 - 1e-9) / 2 : 0);
+    stations.forEach(s => s.mpNeeded = (s.wc > 0 && s.mp > 0) ? Math.max(1, Math.ceil(s.wc / taktTarget - 1e-9)) : 0);   // whole operators, min 1
     const mpNeededTotal = stations.reduce((a, s) => a + s.mpNeeded, 0);
     const UPHplan = Q / (H * D), UPPHplan = attendMH > 0 ? Q / attendMH : 0;   // LG Manufacturing Indices (plan basis)
     plannerResult = { UPHplan, UPPHplan, stations, weights: pw.weights, qtyByModel: pw.qtyByModel, Q, H, D, Tavail, taktTarget, TWC, MPreq, LBEpred, MPline, taktMax, bott, LBEact, UPH, UPPH, capacity, breaches, wtST, yieldMH, attendMH, yieldRate, mpNeededTotal, indirect };
@@ -3471,7 +3838,7 @@ function renderLedger(pw) {
     }).join('');
     const r = plannerResult;
     html += `<tr style="font-weight:800;"><td class="txt" style="font-weight:800;">Method A blend</td><td>—</td><td>${tw.qty.toLocaleString()}</td><td>100.0%</td>
-        <td>${r ? plnFmt(r.TWC, 3) : '—'}</td><td>${plnFmt(tw.st, 4)}</td><td>${r ? plnFmt(r.MPline, 1) : '—'}</td><td>${r ? plnFmt(r.taktMax, 4) : '—'}</td><td>${r ? plnFmt(r.LBEact, 2) + '%' : '—'}</td></tr>`;
+        <td>${r ? plnFmt(r.TWC, 3) : '—'}</td><td>${plnFmt(tw.st, 4)}</td><td>${r ? fmtMP(r.MPline) : '—'}</td><td>${r ? plnFmt(r.taktMax, 4) : '—'}</td><td>${r ? plnFmt(r.LBEact, 2) + '%' : '—'}</td></tr>`;
     body.innerHTML = html;
 }
 
@@ -3480,7 +3847,7 @@ function renderPlannerKPIs() {
     const k = (label, val, sub, hero) => `<div class="pln-kpi${hero ? ' hero' : ''}"><span class="pln-kpi-label">${label}</span><span class="pln-kpi-val">${val}</span><span class="pln-kpi-sub">${sub}</span></div>`;
     document.getElementById('plnKpiGrid').innerHTML =
         k('Target Takt', plnFmt(r.taktTarget, 4), `min · ${plnFmt(r.taktTarget * 60, 2)} s / unit`, true)
-      + k('Min. Required MP', r.MPreq, `⌈TWC ÷ Takt⌉ · line has ${plnFmt(r.MPline, 1)}`)
+      + k('Min. Required MP', r.MPreq, `⌈TWC ÷ Takt⌉ · line has ${fmtMP(r.MPline)}`)
       + k('Predictive LBE', plnFmt(r.LBEpred, 2) + '%', `at MP_req = ${r.MPreq}`)
       + k('Operational LBE', plnFmt(r.LBEact, 2) + '%', `bottleneck S${plnEsc(r.bott ? r.bott.id : '—')} · ${plnFmt(r.taktMax, 4)} min`)
       + k('UPH / UPPH · capacity', `${plnFmt(r.UPH, 1)} / ${plnFmt(r.UPPH, 2)}`, `LG plan basis: ${plnFmt(r.UPHplan, 1)} / ${plnFmt(r.UPPHplan, 2)} · cap. ${Math.floor(r.capacity).toLocaleString()} units`)
@@ -3491,7 +3858,7 @@ function renderPlannerKPIs() {
         v.innerHTML = `✔ Plan is achievable with the current staffing: bottleneck takt ${plnFmt(r.taktMax * 60, 2)} s ≤ target ${plnFmt(r.taktTarget * 60, 2)} s. Headroom ≈ ${Math.floor(gap).toLocaleString()} units; the line runs ${plnFmt(r.MPline - r.MPreq, 1)} MP above the theoretical minimum.`;
     } else {
         v.className = 'pln-verdict ' + (gap >= -0.05 * r.Q ? 'warn' : 'bad');
-        v.innerHTML = `⚠ ${r.breaches} station(s) breach the Target Takt. At the current bottleneck the line makes ≈ ${Math.floor(r.capacity).toLocaleString()} of ${r.Q.toLocaleString()} planned units (shortfall ${Math.ceil(-gap).toLocaleString()}). Theoretical minimum is ${r.MPreq} MP; sizing every station to the target needs ${plnFmt(r.mpNeededTotal, 1)} MP.`;
+        v.innerHTML = `⚠ ${r.breaches} station(s) breach the Target Takt. At the current bottleneck the line makes ≈ ${Math.floor(r.capacity).toLocaleString()} of ${r.Q.toLocaleString()} planned units (shortfall ${Math.ceil(-gap).toLocaleString()}). Theoretical minimum is ${r.MPreq} MP; sizing every station to the target needs ${fmtMP(r.mpNeededTotal)} MP.`;
     }
 }
 
@@ -3502,7 +3869,7 @@ function renderStationSizing() {
         const needCls = s.mpNeeded > s.mp + 1e-9 ? 'color:var(--danger); font-weight:800;' : (s.mpNeeded < s.mp - 1e-9 ? 'color:var(--success); font-weight:800;' : '');
         return `<tr class="${breach ? 'breach' : ''}"><td class="txt"><b>S${plnEsc(s.id)}</b> <span style="font-size:9px; color:var(--slate);">${plnEsc(s.name)}</span></td>
             <td>${plnFmt(s.wc, 4)}</td><td>${plnFmt(s.mp, 2)}</td><td><span class="pln-tag ${breach ? 'bad' : 'ok'}" style="font-family:'JetBrains Mono',monospace; font-size:10px;">${plnFmt(s.takt, 4)}</span></td>
-            <td style="${breach ? 'color:var(--danger); font-weight:800;' : 'color:var(--success);'}">${delta > 0 ? '+' : ''}${plnFmt(delta, 1)}%</td><td style="${needCls}">${plnFmt(s.mpNeeded, 1)}</td></tr>`;
+            <td style="${breach ? 'color:var(--danger); font-weight:800;' : 'color:var(--success);'}">${delta > 0 ? '+' : ''}${plnFmt(delta, 1)}%</td><td style="${needCls}">${fmtMP(s.mpNeeded)}</td></tr>`;
     }).join('');
 }
 
@@ -4359,40 +4726,90 @@ function restorePhase2(p) {
 //  2. Yield Rate is an LG index that needs a plan (Plan Qty × ST ÷ attendance man-hours); it is shown
 //     only on the Predictive Planner. Dashboard and Optimizer show "N/A" instead of placeholders.
 //  3. The Optimizer KPI tracker uses the same stations as the Audit Report LBE (stage filter + Hide Idle).
-function kpiAvgStations() {
-    const n = mKeys.length || 1, st = []; let cur = null;
+// Dashboard (Release 2.3): exact data per model, never averaged. A selector shows one model or the mix of all models.
+let dashModel = "__mix__";
+function kpiModelStations(m) {
+    const st = []; let cur = null;
     for (let i = 3; i < gRows.length; i++) {
         const r = gRows[i]; if (!r) continue;
         if (r[0] !== undefined && r[0] !== null && String(r[0]).trim() !== "") {
-            let mp = 0; mKeys.forEach(m => mp += plnNum(r[modelColMap[m].mp]));
-            cur = { id: String(r[0]).trim(), mp: mp / n, wc: 0 }; st.push(cur);
+            cur = { id: String(r[0]).trim(), mp: plnNum(r[modelColMap[m].mp]), wc: 0 }; st.push(cur);
         }
-        if (cur) { let wc = 0; mKeys.forEach(m => wc += plnNum(r[modelColMap[m].tt])); cur.wc += wc / n; }
+        if (cur) cur.wc += plnNum(r[modelColMap[m].tt]);
     }
     return st;
 }
+function dashKpiForModel(m, userTarget) {
+    const st = kpiModelStations(m);
+    let tWC = 0, tMP = 0, maxT = 0, bott = null; const over = new Set();
+    st.forEach(s => { if (!(s.mp > 0)) return; const t = s.wc / s.mp; tWC += s.wc; tMP += s.mp; if (t > maxT) { maxT = t; bott = s.id; } if (userTarget > 0 && t > userTarget) over.add(s.id); });
+    const uph = maxT > 0 ? 60 / maxT : 0;
+    return { model: m, stations: st, twc: tWC, totMP: tMP, allMP: st.reduce((a, s) => a + s.mp, 0), allWC: st.reduce((a, s) => a + s.wc, 0), bottleneck: maxT, bottStage: bott, over,
+             lineBalancing: (tMP > 0 && maxT > 0) ? tWC / (tMP * maxT) * 100 : 0, uph, upph: tMP > 0 ? uph / tMP : 0,
+             yieldRate: computeYield({ totMP: tMP, uph }, [m]).value, st: yieldWtST([m]) };
+}
+function dashKpiConsolidated(userTarget) {        // Release 2.1 basis: every stage = average of all models
+    const per = mKeys.map(m => kpiModelStations(m)), n = mKeys.length, st = per[0].map((s, i) => ({ id: s.id, mp: per.reduce((a, p) => a + (p[i] ? p[i].mp : 0), 0) / n, wc: per.reduce((a, p) => a + (p[i] ? p[i].wc : 0), 0) / n }));
+    let tWC = 0, tMP = 0, maxT = 0, bott = null; const over = new Set();
+    st.forEach(s => { if (!(s.mp > 0)) return; const t = s.wc / s.mp; tWC += s.wc; tMP += s.mp; if (t > maxT) { maxT = t; bott = s.id; } if (userTarget > 0 && t > userTarget) over.add(s.id); });
+    const uph = maxT > 0 ? 60 / maxT : 0;
+    return { model: "__cons__", stations: st, twc: tWC, totMP: tMP, allMP: st.reduce((a, s) => a + s.mp, 0), allWC: st.reduce((a, s) => a + s.wc, 0), bottleneck: maxT, bottStage: bott, over,
+             lineBalancing: (tMP > 0 && maxT > 0) ? tWC / (tMP * maxT) * 100 : 0, uph, upph: tMP > 0 ? uph / tMP : 0,
+             yieldRate: computeYield({ totMP: tMP, uph }, mKeys).value, st: yieldWtST(mKeys) };
+}
+function setDashModel(v) { dashModel = v; baseKPI = updateDashboardKPIs(); }
+function kpiAvgStations() { return kpiModelStations(mKeys[0]); }   // kept for compatibility
 
 updateDashboardKPIs = function () {
-    const st = kpiAvgStations();
+    if (!mKeys.length) return null;
+    if (dashModel !== "__mix__" && dashModel !== "__cons__" && !mKeys.includes(dashModel)) dashModel = "__mix__";
     const userTarget = parseFloat(document.getElementById('inpTakt').value) || 0;
-    let tWC = 0, tMP = 0, maxT = 0, overload = 0;
-    const allWC = st.reduce((a, s) => a + s.wc, 0), allMP = st.reduce((a, s) => a + s.mp, 0);
-    st.forEach(s => { if (!(s.mp > 0)) return; const t = s.wc / s.mp; tWC += s.wc; tMP += s.mp; if (t > maxT) maxT = t; if (userTarget > 0 && t > userTarget) overload++; });   // stations without manpower are excluded, as in the Optimizer
-    const lbe = (tMP > 0 && maxT > 0) ? tWC / (tMP * maxT) * 100 : 0;
-    const uph = maxT > 0 ? 60 / maxT : 0, upph = tMP > 0 ? uph / tMP : 0;
+    const list = mKeys.map(m => dashKpiForModel(m, userTarget));
+    const one = dashModel === "__mix__" ? null : dashModel === "__cons__" ? dashKpiConsolidated(userTarget) : list.find(k => k.model === dashModel);
+    const stages = new Set(); list[0].stations.forEach(s => stages.add(s.id));
+    const sel = `<select onchange="setDashModel(this.value)" class="dash-model-sel" title="Each model uses its exact manpower and work content from the upload">
+        <option value="__mix__"${!one ? ' selected' : ''}>All ${mKeys.length} models (mix)</option>
+        <option value="__cons__"${dashModel === "__cons__" ? ' selected' : ''}>Consolidated (${mKeys.length} models averaged)</option>
+        ${mKeys.map(m => `<option value="${m}"${one && one.model === m ? ' selected' : ''}>${modelLabel(m)}</option>`).join('')}</select>`;
+    let tiles, ret;
+    if (one) {
+        const isCons = one.model === "__cons__";
+        const y = computeYield({ totMP: one.totMP, uph: one.uph }, isCons ? mKeys : [one.model]);
+        tiles = { mp: fmtMP(one.allMP), mpSub: isCons ? 'average of all models' : '', wc: `${one.allWC.toFixed(2)} mins`, over: userTarget > 0 ? one.over.size : 'N/A', bott: `${one.bottleneck.toFixed(4)} mins`, bottSub: one.bottStage !== null ? `S${one.bottStage}` : '',
+                  y, uph: one.uph, upph: one.upph, lbe: one.lineBalancing, lbeTitle: isCons ? 'ΣWC ÷ (ΣMP × bottleneck stage takt) on all models averaged into one line (Release 2.1 basis)' : 'ΣWC ÷ (ΣMP × bottleneck stage takt), exact data of this model' };
+        ret = { lineBalancing: +one.lineBalancing.toFixed(2), totMP: +one.totMP.toFixed(2), yieldRate: y.value === null ? null : +y.value.toFixed(1), uph: +one.uph.toFixed(1), upph: +one.upph.toFixed(2), bottleneck: one.bottleneck };
+    } else {
+        const mw = mixWeights(mKeys), mix = mixKPIs(list, mw.w) || { uph: 0, upph: 0, lineBalancing: 0, yieldRate: null, mpAvg: 0, mpMin: 0, mpMax: 0, worstBottleneck: 0 };
+        const over = new Set(); list.forEach(k => k.over.forEach(id => over.add(id)));
+        const worst = list.reduce((a, k) => k.bottleneck > a.bottleneck ? k : a, list[0]);
+        const wc = list.reduce((a, k) => a + (mw.w[k.model] || 0) * k.allWC, 0);
+        const yv = mix.yieldRate;
+        tiles = { mp: `${fmtMP(mix.mpMin)}–${fmtMP(mix.mpMax)}`, mpSub: `per model · mix avg ${mix.mpAvg.toFixed(1)}`, wc: `${wc.toFixed(2)} mins`, wcSub: 'mix average per unit', over: userTarget > 0 ? over.size : 'N/A', overSub: 'in at least one model',
+                  bott: `${worst.bottleneck.toFixed(4)} mins`, bottSub: `slowest model: ${modelShort(worst.model)} · S${worst.bottStage}`,
+                  y: { value: yv, basis: (yieldInputs.output > 0 && yieldInputs.hours > 0) ? 'actual' : 'capacity', st: list.reduce((a, k) => a + (mw.w[k.model] || 0) * (k.st || 0), 0), people: mix.mpAvg + (yieldInputs.indirect || 0) },
+                  uph: mix.uph, upph: mix.upph, lbe: mix.lineBalancing, lbeTitle: `Mix of ${mKeys.length} models (${mw.basis === 'plan' ? 'GMES plan weights' : 'equal weights'}): work time ÷ paid time; each model uses its exact data` };
+        ret = { lineBalancing: +mix.lineBalancing.toFixed(2), totMP: +mix.mpAvg.toFixed(1), yieldRate: yv === null ? null : +yv.toFixed(1), uph: +mix.uph.toFixed(1), upph: +mix.upph.toFixed(2), bottleneck: worst.bottleneck };
+    }
+    const y = tiles.y;
+    const sub = t => t ? `<span style="display:block; font-size:9px; font-weight:700; color:#7a818e; margin-top:2px;">${t}</span>` : '';
+    const yieldTile = `<div class="stat-card" title="LG index: earned standard man-hours ÷ attendance man-hours. ${y.basis === 'actual' ? 'Actual output basis.' : 'Capacity basis: one hour at the bottleneck output.'}"><label class="stat-label">Yield Rate (${y.basis === 'actual' ? 'actual' : 'capacity'})</label>`
+        + (y.value === null || y.value === undefined ? `<span class="stat-value" style="color:#9aa2b1;">N/A</span>${sub(y.basis === 'actual' || y.basis === 'capacity' ? 'needs MASTER ST' : y.basis)}`
+                            : `<span class="stat-value">${y.value.toFixed(1)}%</span>${sub(`ST ${(y.st || 0).toFixed(2)} min · ${fmtMP(+(+y.people).toFixed(1))} people`)}`) + `</div>`;
     document.getElementById('statsGridTop').innerHTML = `
+        <div class="stat-card dash-model-card"><label class="stat-label">Line view</label>${sel}</div>
         <div class="stat-card"><label class="stat-label">Tasks</label><span class="stat-value">${gRows.length - 3}</span></div>
-        <div class="stat-card"><label class="stat-label">Stages</label><span class="stat-value">${new Set(st.map(s => s.id)).size}</span></div>
+        <div class="stat-card"><label class="stat-label">Stages</label><span class="stat-value">${stages.size}</span></div>
         <div class="stat-card"><label class="stat-label">Models</label><span class="stat-value">${mKeys.length}</span></div>
-        <div class="stat-card"><label class="stat-label">Total MP</label><span class="stat-value">${allMP.toFixed(1)}</span></div>
-        <div class="stat-card"><label class="stat-label">Total Work Content</label><span class="stat-value">${allWC.toFixed(2)} mins</span></div>`;
+        <div class="stat-card" title="Exact manpower from the upload — never averaged or rounded"><label class="stat-label">Total MP</label><span class="stat-value">${tiles.mp}</span>${sub(tiles.mpSub)}</div>
+        <div class="stat-card"><label class="stat-label">Total Work Content</label><span class="stat-value">${tiles.wc}</span>${sub(tiles.wcSub)}</div>`;
     document.getElementById('statsGridBottom').innerHTML = `
-        <div class="stat-card"><label class="stat-label">Overload Stages</label><span class="stat-value" style="color:var(--danger);">${userTarget > 0 ? overload : 'N/A'}</span></div>
-        <div class="stat-card"><label class="stat-label">Bottleneck (Max Stage Takt)</label><span class="stat-value" style="color:var(--accent);">${maxT.toFixed(4)} mins</span></div>
-        <div class="stat-card" title="LG index: Plan Qty × ST ÷ 60 ÷ attendance man-hours. Needs a GMES plan — see Predictive Planner."><label class="stat-label">Yield Rate</label><span class="stat-value" style="color:#9aa2b1;">N/A</span><span style="display:block; font-size:9px; font-weight:700; color:#7a818e; margin-top:2px;">needs a plan · Predictive Planner</span></div>
-        <div class="stat-card" title="Capacity-based line metric: UPH = 60 ÷ bottleneck stage takt; UPPH = UPH ÷ total MP"><label class="stat-label">UPH / UPPH (capacity)</label><span class="stat-value" style="color:var(--success);">${uph.toFixed(1)} / ${upph.toFixed(2)}</span></div>
-        <div class="stat-card" style="background:var(--lg-red);" title="ΣWC ÷ (ΣMP × bottleneck stage takt), all models averaged"><label class="stat-label" style="color:white;opacity:0.7;">Line Balancing %</label><span class="stat-value" style="color:white;">${lbe.toFixed(2)}%</span></div>`;
-    return { lineBalancing: +lbe.toFixed(2), totMP: +tMP.toFixed(1), yieldRate: null, uph: +uph.toFixed(1), upph: +upph.toFixed(2), bottleneck: maxT };
+        <div class="stat-card"><label class="stat-label">Overload Stages</label><span class="stat-value" style="color:var(--danger);">${tiles.over}</span>${sub(tiles.overSub)}</div>
+        <div class="stat-card"><label class="stat-label">Bottleneck (Max Stage Takt)</label><span class="stat-value" style="color:var(--accent);">${tiles.bott}</span>${sub(tiles.bottSub)}</div>
+        ${yieldTile}
+        <div class="stat-card" title="${one ? 'UPH = 60 ÷ bottleneck stage takt; UPPH = UPH ÷ total MP' : 'Mix: total units ÷ total hours; UPPH = units ÷ man-hours'}"><label class="stat-label">UPH / UPPH (capacity)</label><span class="stat-value" style="color:var(--success);">${tiles.uph.toFixed(1)} / ${tiles.upph.toFixed(2)}</span></div>
+        <div class="stat-card" style="background:var(--lg-red);" title="${tiles.lbeTitle}"><label class="stat-label" style="color:white;opacity:0.7;">Line Balancing %</label><span class="stat-value" style="color:white;">${tiles.lbe.toFixed(2)}%</span></div>`;
+    renderYieldBars();
+    return ret;
 };
 
 computeLiveKPIs = function () {
@@ -4407,13 +4824,15 @@ computeLiveKPIs = function () {
     });
     const lineBalancing = (tMP > 0 && maxT > 0) ? (tWC / (tMP * maxT) * 100) : 0;
     const uph = maxT > 0 ? (60 / maxT) : 0, upph = tMP > 0 ? (uph / tMP) : 0;
-    return { lineBalancing, totMP: tMP, yieldRate: null, uph, upph, bottleneck: maxT };
+    const y = computeYield({ totMP: tMP, uph }, simActiveModel && simActiveModel !== LEGACY_MODEL && simActiveModel !== CONS_MODEL ? [simActiveModel] : realModels());
+    return { lineBalancing, totMP: tMP, yieldRate: y.value, uph, upph, bottleneck: maxT };
 };
 
 renderKPITracker = function () {
     const el = document.getElementById('kpiTrackerRow'); if (!el) return;
     if (!simBaseKPI || simData.length === 0) { el.innerHTML = ''; return; }
     const cur = computeLiveKPIs();
+    if (typeof renderModelPanel === 'function') renderModelPanel();
     const card = (label, base, curr, suffix, digits, title) => {
         const f = v => (typeof v === 'number') ? v.toFixed(digits) + suffix : 'N/A';
         return `<div class="kpi-card"${title ? ` title="${title}"` : ''}><span class="kpi-label">${label}</span><div class="kpi-split">
@@ -4421,8 +4840,8 @@ renderKPITracker = function () {
             <div class="kpi-block"><span class="kpi-tag">Current</span><span class="kpi-val current">${f(curr)}</span></div></div></div>`;
     };
     el.innerHTML = card('Line Balancing', simBaseKPI.lineBalancing, cur.lineBalancing, '%', 2, 'Stations in the stage filter (and Hide Idle) — same basis as the Optimization Audit LBE')
-        + card('Man-Power', simBaseKPI.totMP, cur.totMP, '', 1)
-        + card('Yield Rate', null, null, '', 1, 'LG index — needs a GMES plan; see Predictive Planner')
+        + card('Man-Power', simBaseKPI.totMP, cur.totMP, '', Number.isInteger(+cur.totMP.toFixed(4)) && Number.isInteger(+(+simBaseKPI.totMP).toFixed(4)) ? 0 : 1)
+        + card(`Yield Rate (${(yieldInputs.output > 0 && yieldInputs.hours > 0) ? 'actual' : 'capacity'})`, computeYield(simBaseKPI, simActiveModel && simActiveModel !== LEGACY_MODEL && simActiveModel !== CONS_MODEL ? [simActiveModel] : realModels()).value, cur.yieldRate, '%', 1, 'LG index: earned standard man-hours ÷ attendance man-hours, selected models (GERP ST averaged). Base is recalculated with the current Yield inputs.')
         + card('UPH (capacity)', simBaseKPI.uph, cur.uph, '', 1)
         + card('UPPH (capacity)', simBaseKPI.upph, cur.upph, '', 2);
 };
