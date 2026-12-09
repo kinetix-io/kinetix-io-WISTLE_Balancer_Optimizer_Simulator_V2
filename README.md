@@ -27,14 +27,25 @@ File names must start with `AC_` (the Business Unit chosen at sign-in). Blank up
 downloaded from the Dashboard (↓ GMES Plan, ↓ Task Precedence).
 
 ## Suggested test path
-1. **Dashboard** — choose all four files, click **Refresh Data**. Expect Line Balancing 78.65 %, 68 stages, 6 models.
+1. **Dashboard** — choose all four files, click **Refresh Data**. Expect 68 stages, 6 models. **Line view** "All 6 models (mix)":
+   Total MP 65–69 per model, Line Balancing 80.60 %. Line view "Consolidated (6 models averaged)": 66.67 MP, Line Balancing 78.65 %.
 2. **Optimizer** — Refresh Mapping, try manpower changes, task moves, locks, **Execute & Save**, Undo/Redo, Auto-Optimize.
+   Use the **model tabs** to switch between models (exact, whole-number manpower per model) and the **Consolidated** tab for all
+   models averaged into one line. The table under the tabs compares every model, the Mix and the Consolidated line.
 3. **Optimization Audit** — review the change log; export CSV.
 4. **Predictive Planner** — set Plan Date From/To = 2026-08-10. Expect Target Takt 9.71 s, minimum MP 58, Operational LBE 81.18 %.
 5. **Open in Line Design** — 58 theoretical vs 70 actual workstations, 82.04 % efficiency; open **Edit Rules** in the
    Precedence Master, tick *Any order within stage* on a few stages and watch the result and the precedence diagram update.
    Switch the task source to the precedence file: 68 workstations, 84.45 %.
 6. **User Guide & About** — formulas, KPI definitions (section 13).
+
+## Release 2.4 (9 Dec 2026)
+- **Model-wise manpower (2.3):** each model keeps its own work content and manpower exactly as uploaded; per-model KPIs and a
+  plan-weighted Mix. − / + change a stage by exactly 1 operator (model in view, or all models with the tick-box).
+- **Consolidated view (2.4):** first tab in the Optimizer and an option in the Dashboard's Line view; all selected models averaged
+  into one line, as in Release 2.1. − / + there change the stage by 1 in every model; typed values go on a model tab.
+- Also from 2.1: Yield Rate (capacity / actual), Excel shuffle download and upload with date repair, FREE / ANY and range
+  constraints for Auto-Optimize, Model column in the Optimization Audit.
 
 ## Not available in this build (needs the WISTLE database service)
 - **Fetch from DB**, **Save Run to DB**, **DB Dashboard** — show a "not reachable" message.
